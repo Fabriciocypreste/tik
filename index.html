@@ -1,0 +1,228 @@
+
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    
+    <!-- Performance optimizations -->
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="theme-color" content="#000000">
+    
+    <!-- Preconnect to external domains -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    
+    <!-- Critical CSS and fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Pacifico&display=swap" rel="stylesheet">
+    
+    <!-- Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css">
+    
+    <!-- SEO Meta Tags -->
+    <title>AppPito - Plataforma de Streaming Premium</title>
+    <meta name="description" content="AppPito - A melhor plataforma de streaming IPTV com canais HD, filmes e séries.">
+    
+    <!-- Favicon -->
+    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+    
+    <!-- Critical inline styles -->
+    <style>
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      
+      html {
+        scroll-behavior: smooth;
+      }
+      
+      body {
+        font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+        background-color: #000000;
+        color: #ffffff;
+        overflow-x: hidden;
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+      }
+      
+      /* Loading screen */
+      #loading-screen {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(135deg, #000000 0%, #1a1a1a 100%);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 9999;
+        transition: opacity 0.5s ease-out;
+      }
+      
+      #loading-screen.hidden {
+        opacity: 0;
+        pointer-events: none;
+      }
+      
+      .loading-spinner {
+        width: 50px;
+        height: 50px;
+        border: 3px solid #333;
+        border-top: 3px solid #dc2626;
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+      }
+      
+      @keyframes spin {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
+      }
+      
+      /* App container */
+      .app-container {
+        opacity: 0;
+        transition: opacity 0.3s ease-in;
+      }
+      
+      .app-container.loaded {
+        opacity: 1;
+      }
+      
+      /* Error fallback */
+      .error-fallback {
+        min-height: 100vh;
+        background: #000;
+        color: #fff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        padding: 20px;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Loading screen -->
+    <div id="loading-screen">
+      <div style="text-align: center;">
+        <div class="loading-spinner"></div>
+        <div style="margin-top: 20px; font-size: 18px; color: #dc2626; font-weight: 600;">
+          Carregando AppPito...
+        </div>
+      </div>
+    </div>
+    
+    <!-- Main app container -->
+    <div id="root" class="app-container"></div>
+    
+    <!-- Error fallback (se JS falhar) -->
+    <noscript>
+      <div class="error-fallback">
+        <div>
+          <h1 style="color: #dc2626; margin-bottom: 20px;">JavaScript Necessário</h1>
+          <p style="margin-bottom: 20px;">AppPito requer JavaScript para funcionar.</p>
+          <p>Por favor, habilite JavaScript no seu navegador e recarregue a página.</p>
+        </div>
+      </div>
+    </noscript>
+    
+    <!-- Loading management script -->
+    <script>
+      // Gerenciar carregamento e erro
+      let appLoaded = false;
+      let loadTimeout;
+      let errorCount = 0;
+      
+      // Função para mostrar erro
+      function showError(title, message, showReload = true) {
+        const loadingScreen = document.getElementById('loading-screen');
+        if (loadingScreen) {
+          loadingScreen.innerHTML = `
+            <div style="text-align: center; max-width: 400px; padding: 20px;">
+              <div style="width: 60px; height: 60px; background: #dc2626; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 20px;">
+                <i class="ri-error-warning-line" style="color: white; font-size: 24px;"></i>
+              </div>
+              <h2 style="color: #dc2626; margin-bottom: 15px;">${title}</h2>
+              <p style="color: #ccc; margin-bottom: 20px;">${message}</p>
+              ${showReload ? `
+                <button onclick="window.location.reload()" style="background: #dc2626; color: white; border: none; padding: 12px 24px; border-radius: 6px; cursor: pointer; font-weight: 600; margin-right: 10px;">
+                  Recarregar Página
+                </button>
+                <button onclick="window.location.href='/';" style="background: #333; color: white; border: none; padding: 12px 24px; border-radius: 6px; cursor: pointer; font-weight: 600;">
+                  Página Inicial
+                </button>
+              ` : ''}
+            </div>
+          `;
+        }
+      }
+      
+      // Timeout para detectar problemas de carregamento
+      loadTimeout = setTimeout(() => {
+        if (!appLoaded) {
+          showError('Carregamento Lento', 'A página está demorando para carregar...');
+        }
+      }, 8000); // 8 segundos
+
+      // Timeout crítico
+      setTimeout(() => {
+        if (!appLoaded) {
+          showError('Timeout Crítico', 'A aplicação falhou ao carregar completamente.');
+        }
+      }, 15000); // 15 segundos
+      
+      // Detectar quando o app carregou
+      window.addEventListener('load', () => {
+        setTimeout(() => {
+          appLoaded = true;
+          clearTimeout(loadTimeout);
+          
+          const loadingScreen = document.getElementById('loading-screen');
+          const appContainer = document.getElementById('root');
+          
+          if (loadingScreen) {
+            loadingScreen.classList.add('hidden');
+            setTimeout(() => {
+              if (loadingScreen.parentNode) {
+                loadingScreen.parentNode.removeChild(loadingScreen);
+              }
+            }, 500);
+          }
+          
+          if (appContainer) {
+            appContainer.classList.add('loaded');
+          }
+        }, 100);
+      });
+      
+      // Capturar erros de carregamento
+      window.addEventListener('error', (e) => {
+        errorCount++;
+        console.error('Erro de carregamento detectado:', e);
+        
+        if (errorCount > 3) {
+          showError('Múltiplos Erros', 'Vários erros foram detectados. Por favor, recarregue a página.');
+          return;
+        }
+        
+        if (!appLoaded) {
+          showError('Erro de Carregamento', 'Houve um problema ao carregar a aplicação.');
+        }
+      });
+      
+      // Capturar erros não tratados
+      window.addEventListener('unhandledrejection', (e) => {
+        console.error('Promise rejeitada não tratada:', e.reason);
+        if (!appLoaded) {
+          showError('Erro de Inicialização', 'Falha na inicialização da aplicação.');
+        }
+      });
+    </script>
+    
+    <!-- Main script -->
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
